@@ -62,7 +62,12 @@
 - Manifest: [classifier.yaml](../../submission/s3/manifests/classifier.yaml), [classifier-autoscale.yaml](../../submission/s3/manifests/classifier-autoscale.yaml), [ingest.yaml](../../submission/s3/manifests/ingest.yaml).
 - Ứng dụng: phân loại ảnh kiện hàng LogiX-VN cho 100 trạm (model ResNet-18 của S1), 200 req/s peak, SLO p95 200 ms.
 - Tám câu hỏi: DESIGN.md mục 1–8, đánh số theo đúng thứ tự câu hỏi.
-- Bonus/stretch: không làm. (Phép đo ResNet-18 trên CPU trong DESIGN mục 8 là đo phụ cho câu chi phí, không phải stretch.)
+- Bonus/stretch đã làm (chi tiết, lệnh và số đo trong [submission/bonus/README.md](../../submission/bonus/README.md) và [submission/yolox/README.md](../../submission/yolox/README.md)):
+  - gloo all-reduce trên CPU so với công thức ring: [allreduce/](../../submission/bonus/allreduce/);
+  - verification ladder trên GPU local, 7/7 bậc PASS: [gpu-local/](../../submission/bonus/gpu-local/);
+  - W1 với threads trên Python 3.14t (free-threaded): 1.02× → 4.33×: [freethreaded/](../../submission/bonus/freethreaded/);
+  - YOLOX-tiny: setup, tối ưu inference (6.2× ở batch 8), export ONNX chạy trên ONNX Runtime CUDA EP: [submission/yolox/](../../submission/yolox/).
+- Phép đo ResNet-18 trên CPU trong DESIGN mục 8 là đo phụ cho câu chi phí, không phải stretch.
 
 ## 4. Quyết định kỹ thuật
 
@@ -112,7 +117,8 @@ Công cụ: Claude Code (Claude Opus 5.5), dùng trong làm code, đo và review
 | S1 code + đo | chọn các lượt tối ưu và đặt tên tag; sửa `lab/s1/pipeline.py`; viết script chẩn đoán lỗi layout (`permute` → channels\_last); chạy `s1 profile`/`bench`/`export`; commit theo từng tag |
 | S1 phân tích | soạn `STACK.md`; soạn khung `OPTIMISE.md` kèm bảng số đo.                                                                                                                              |
 | S2           | sửa `executors.py`, `demo_spawn.py`, `shard.py`; viết `policy_queue` và tinh chỉnh trên seed công khai                                                                                 |
-| S3           | soạn `design.yaml` và 3 manifest; chọn giả định X = 3 542, T\_cold 30 s, giá g4dn, 4 failure mode; viết và chạy `submission/s3/cpu_bench.py` (đo ResNet-18 trên CPU)                   |                                                                                                            |
+| S3           | soạn `design.yaml` và 3 manifest; chọn giả định X = 3 542, T\_cold 30 s, giá g4dn, 4 failure mode; viết và chạy `submission/s3/cpu_bench.py` (đo ResNet-18 trên CPU) |
+| Bonus        | gloo all-reduce: viết và chạy `submission/bonus/allreduce/allreduce_gloo.py` (sửa 3 lỗi đo ở lượt đầu). Verification ladder: viết và chạy `verify_ladder.py`, cài PyTorch cu128 vào `.venv` (driver có sẵn từ trước). Python 3.14t: cài bằng `uv`, viết và chạy `w1_gil_vs_nogil.py`. YOLOX: tải source/weights, cài dependency, sửa các lỗi setup, viết và chạy `bench_yolox.py` và `export_onnx.py`; soạn `SETUP-yolox.md`, phần bảng số và ghi chú đo của `submission/yolox/README.md` và `submission/bonus/README.md`. Phần "Giải thích" trong hai README do học viên viết |
 | Review       | review `OPTIMISE.md`, `FINDINGS.md`, `DESIGN.md`, báo cáo; chỉ ra lỗi số liệu và lập luận                                                                                              |
 
 

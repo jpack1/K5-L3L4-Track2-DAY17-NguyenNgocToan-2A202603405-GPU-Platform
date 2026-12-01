@@ -1,0 +1,16 @@
+{
+  "python": "3.14.10",
+  "free_threaded_build": true,
+  "gil_enabled_at_runtime": false,
+  "n": 8,
+  "seconds": {
+    "sequential": 2.178310799998144,
+    "threads": 0.5032086999999592,
+    "processes": 1.0282380999997258
+  },
+  "speedup": {
+    "sequential": 1.0,
+    "threads": 4.328841691326721,
+    "processes": 2.118488704122834
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "onnx": "data\\yolox\\yolox_tiny.onnx",
+  "opset": 17,
+  "batch": 8,
+  "tsize": 416,
+  "torch": "2.11.0+cu128",
+  "onnxruntime": "1.24.4",
+  "providers_used": [
+    "CUDAExecutionProvider",
+    "CPUExecutionProvider"
+  ],
+  "max_abs_diff_raw_output": 4.0095062255859375,
+  "mean_abs_diff_raw_output": 0.0020395771134644747,
+  "max_abs_diff_obj_conf": 0.012196153402328491,
+  "detections_torch": 5,
+  "detections_ort": 5,
+  "same_classes": true,
+  "fwd_ms_torch_fp32": 30.94310000051337,
+  "fwd_ms_ort_cuda_fp32_incl_copies": 35.46459999961371
+}

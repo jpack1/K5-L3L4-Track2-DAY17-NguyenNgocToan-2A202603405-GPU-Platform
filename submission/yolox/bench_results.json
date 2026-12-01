@@ -1,0 +1,136 @@
+{
+  "torch": "2.11.0+cu128",
+  "gpu": "NVIDIA GeForce RTX 3050 Laptop GPU",
+  "tsize": 416,
+  "image": "YOLOX 0.3.0 assets/dog.jpg (replicated to fill the batch)",
+  "warmup": 10,
+  "iters": 50,
+  "runs": {
+    "b1-fp32": {
+      "config": {
+        "batch": 1,
+        "fp16": false,
+        "channels_last": false,
+        "gpu_pre": false
+      },
+      "pre": 2.088999999614316,
+      "h2d": 0.663800001348136,
+      "fwd": 16.620149999653222,
+      "post": 1.6412499990110518,
+      "total": 20.905199999106117,
+      "p95_total": 28.383085000314168,
+      "img_s": 47.834988425978175,
+      "match_vs_b1_fp32": {
+        "same_count": true,
+        "same_classes": true,
+        "max_box_px": 0.0,
+        "max_score": 0.0
+      }
+    },
+    "b8-fp32": {
+      "config": {
+        "batch": 8,
+        "fp16": false,
+        "channels_last": false,
+        "gpu_pre": false
+      },
+      "pre": 14.464899997619796,
+      "h2d": 3.9874999984021997,
+      "fwd": 28.235449999556295,
+      "post": 7.7538000005006324,
+      "total": 56.19400000068708,
+      "p95_total": 69.9746000000232,
+      "img_s": 142.36395344524655,
+      "match_vs_b1_fp32": {
+        "same_count": true,
+        "same_classes": true,
+        "max_box_px": 0.00640106201171875,
+        "max_score": 0.0003936886787414551
+      }
+    },
+    "b8-fp16": {
+      "config": {
+        "batch": 8,
+        "fp16": true,
+        "channels_last": false,
+        "gpu_pre": false
+      },
+      "pre": 16.49120000183757,
+      "h2d": 3.9420500015694415,
+      "fwd": 18.504900001062197,
+      "post": 7.875249999415246,
+      "total": 47.26170000139973,
+      "p95_total": 63.744909999513766,
+      "img_s": 169.270254767879,
+      "match_vs_b1_fp32": {
+        "same_count": true,
+        "same_classes": true,
+        "max_box_px": 0.122161865234375,
+        "max_score": 0.002412140369415283
+      }
+    },
+    "b8-fp16-cl": {
+      "config": {
+        "batch": 8,
+        "fp16": true,
+        "channels_last": true,
+        "gpu_pre": false
+      },
+      "pre": 12.565500001073815,
+      "h2d": 3.4538500003691297,
+      "fwd": 16.170899998542154,
+      "post": 7.644249999430031,
+      "total": 40.075100001558894,
+      "p95_total": 72.43745000159834,
+      "img_s": 199.62520367232534,
+      "match_vs_b1_fp32": {
+        "same_count": true,
+        "same_classes": true,
+        "max_box_px": 0.122161865234375,
+        "max_score": 0.0028839707374572754
+      }
+    },
+    "b8-fp16-cl-gpupre": {
+      "config": {
+        "batch": 8,
+        "fp16": true,
+        "channels_last": true,
+        "gpu_pre": true
+      },
+      "pre": 0.0015000005078036338,
+      "h2d": 1.7619499994907528,
+      "fwd": 17.80404999772145,
+      "post": 7.384849999652943,
+      "total": 26.92054999897664,
+      "p95_total": 43.12354499979847,
+      "img_s": 297.1707487515713,
+      "match_vs_b1_fp32": {
+        "same_count": true,
+        "same_classes": true,
+        "max_box_px": 0.122161865234375,
+        "max_score": 0.005209028720855713
+      }
+    },
+    "b32-fp16-cl-gpupre": {
+      "config": {
+        "batch": 32,
+        "fp16": true,
+        "channels_last": true,
+        "gpu_pre": true
+      },
+      "pre": 0.0016999983927235007,
+      "h2d": 6.639700000960147,
+      "fwd": 64.18945000041276,
+      "post": 28.8893500019185,
+      "total": 100.37310000006983,
+      "p95_total": 126.26278500047192,
+      "img_s": 318.81051795727876,
+      "match_vs_b1_fp32": {
+        "same_count": true,
+        "same_classes": true,
+        "max_box_px": 0.122161865234375,
+        "max_score": 0.0049024224281311035
+      }
+    }
+  }
+}

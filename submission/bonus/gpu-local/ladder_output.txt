@@ -1,0 +1,8 @@
+python 3.14.10
+[PASS] 1 hardware + driver (nvidia-smi): NVIDIA GeForce RTX 3050 Laptop GPU, 576.28, 4096 MiB, 8.6 | driver supports CUDA <= 12.9
+[PASS] 2 PyTorch wheel / CUDA runtime: torch 2.11.0+cu128, built for CUDA 12.8, archs ['sm_75', 'sm_80', 'sm_86', 'sm_90', 'sm_100', 'sm_120']
+[PASS] 3 runtime sees GPU, arch matches: NVIDIA GeForce RTX 3050 Laptop GPU, sm_86, 4.0 GiB, 16 SMs
+[PASS] 4 copy + kernel: H2D copy + elementwise kernel + D2H copy match CPU
+[PASS] 5 cuBLAS fp32/fp16: matmul max |err| vs fp64 CPU: fp32 5.59e-05 (TF32 allowed: False), fp16 4.83e-02
+[PASS] 6 cuDNN conv: cuDNN 91900 conv2d max |err| vs CPU 7.15e-07
+[PASS] 7 framework model: ResNet-18 forward on GPU gives the same argmax as CPU
