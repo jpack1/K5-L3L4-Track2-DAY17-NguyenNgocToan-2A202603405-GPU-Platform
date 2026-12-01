@@ -1,0 +1,11 @@
+{
+  "source": "bench_cl-infer-only.json",
+  "gpu": "NVIDIA GeForce RTX 3050 Laptop GPU",
+  "valid": true,
+  "X_gpu_img_s": 15298.882799053243,
+  "batch": 256,
+  "p50_ms": 13.73799999964831,
+  "p95_ms": 14.912899998307694,
+  "T_cold_s": 0.18205780000062077,
+  "time": 1796121067.6899877
+}
