@@ -26,7 +26,6 @@ IMAGE_SIZE = 64          # the camera crop size used at the sorting station
 BATCH_SIZE = 64
 INFER_BATCH = 256
 NUM_WORKERS = 0
-torch.backends.cudnn.benchmark = True  # fixed shapes: let cuDNN time and pick the fastest kernels
 MEAN, STD = (0.491, 0.482, 0.447), (0.247, 0.243, 0.262)
 
 
@@ -37,9 +36,9 @@ def parcel_images(split: str):
                                           torch.from_numpy(d[f"y_{split}"]).long())
 
 
-def preprocess(x):
+def preprocess(x, fmt=torch.contiguous_format):
     """uint8 NHWC on device -> normalised float NCHW at IMAGE_SIZE (same math as PIL bilinear + ToTensor)."""
-    x = x.permute(0, 3, 1, 2).float().contiguous(memory_format=torch.channels_last)  # matches the model layout
+    x = x.permute(0, 3, 1, 2).float().contiguous(memory_format=fmt)  # permute alone leaves channels_last layout
     x = F.interpolate(x, size=(IMAGE_SIZE, IMAGE_SIZE), mode="bilinear", align_corners=False).round_()
     mean = torch.tensor(MEAN, device=x.device).view(1, 3, 1, 1) * 255
     std = torch.tensor(STD, device=x.device).view(1, 3, 1, 1) * 255
@@ -47,7 +46,7 @@ def preprocess(x):
 
 
 def build_model() -> torch.nn.Module:
-    return torchvision.models.resnet18(num_classes=10).to(memory_format=torch.channels_last)
+    return torchvision.models.resnet18(num_classes=10)
 
 
 def make_optimizer(model):
@@ -83,10 +82,11 @@ def train_one_epoch(model, opt, loader, device) -> list[float]:
 
 
 def prepare_for_inference(model, device):
-    return model.to(device).eval()
+    # channels_last: faster fp16 inference here, but it slowed training on this GPU (see bench_channels-last)
+    return model.to(device, memory_format=torch.channels_last).eval()
 
 
 @torch.no_grad()
 def infer_step(model, x):
     with torch.autocast(x.device.type, dtype=torch.float16):
-        return model(preprocess(x))
+        return model(preprocess(x, torch.channels_last))
