@@ -4,12 +4,12 @@
 
 ## 1. Thông tin học viên
 
-- Họ và tên:
-- MSSV:
-- Lớp:
-- Email:
-- Link repo bài nộp:
-- Ngày học Day17 theo lịch lớp:
+- Họ và tên: Nguyễn Ngọc Toàn
+- MSSV: 2A202603405
+- Lớp: L3 - Track 2
+- Email: ngoctoan140604@gmail.com
+- Link repo bài nộp: [https://github.com/jpack1/K5-L3L4-Track2-DAY17-NguyenNgocToan-2A202603405-GPU-Platform](https://github.com/jpack1/K5-L3L4-Track2-DAY17-NguyenNgocToan-2A202603405-GPU-Platform)
+- Ngày học Day17 theo lịch lớp: H201
 - Môi trường S1 và laptop S2:
 - Nguồn S1: số đo GPU của mình hoặc fixture dự phòng; ghi rõ lựa chọn và lý do.
 
