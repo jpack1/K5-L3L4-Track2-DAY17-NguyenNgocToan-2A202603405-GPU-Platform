@@ -38,7 +38,7 @@ def parcel_images(split: str):
 
 def preprocess(x):
     """uint8 NHWC on device -> normalised float NCHW at IMAGE_SIZE (same math as PIL bilinear + ToTensor)."""
-    x = x.permute(0, 3, 1, 2).float().contiguous()  # permute alone leaves channels_last layout: slow in fp32
+    x = x.permute(0, 3, 1, 2).float().contiguous(memory_format=torch.channels_last)  # matches the model layout
     x = F.interpolate(x, size=(IMAGE_SIZE, IMAGE_SIZE), mode="bilinear", align_corners=False).round_()
     mean = torch.tensor(MEAN, device=x.device).view(1, 3, 1, 1) * 255
     std = torch.tensor(STD, device=x.device).view(1, 3, 1, 1) * 255
@@ -46,7 +46,7 @@ def preprocess(x):
 
 
 def build_model() -> torch.nn.Module:
-    return torchvision.models.resnet18(num_classes=10)
+    return torchvision.models.resnet18(num_classes=10).to(memory_format=torch.channels_last)
 
 
 def make_optimizer(model):
