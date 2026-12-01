@@ -1,0 +1,64 @@
+# CPU/IO tier: receives crops from the 100 stations, decodes, forwards to the classifier,
+# sends low-confidence parcels to the manual lane.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: parcel-ingest
+  namespace: logix-sorting
+  labels: {app: parcel-ingest}
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app: parcel-ingest}
+  template:
+    metadata:
+      labels: {app: parcel-ingest}
+    spec:
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels: {app: parcel-ingest}
+      containers:
+        - name: ingest
+          image: registry.example.com/logix/parcel-ingest:1.0.0
+          ports:
+            - {name: http, containerPort: 8000}
+          env:
+            - {name: CLASSIFIER_URL, value: http://parcel-classifier.logix-sorting}
+            - {name: LOW_CONFIDENCE, value: "0.6"}
+          resources:
+            requests: {cpu: "1", memory: 512Mi}
+            limits: {cpu: "1", memory: 1Gi}
+          readinessProbe:            # checks ingest itself only: if the GPU tier dies, ingest must stay Ready to use the CPU fallback
+            httpGet: {path: /ready, port: http}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: parcel-ingest
+  namespace: logix-sorting
+spec:
+  selector: {app: parcel-ingest}
+  ports:
+    - {name: http, port: 80, targetPort: http}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: parcel-ingest
+  namespace: logix-sorting
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: parcel-ingest}
+  minReplicas: 2
+  maxReplicas: 6
+  metrics:
+    - type: Pods                     # in-flight requests per pod (concurrency), exported by the app
+      pods:
+        metric: {name: http_requests_in_flight}
+        target: {type: AverageValue, averageValue: "2"}

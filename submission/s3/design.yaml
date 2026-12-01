@@ -1,0 +1,58 @@
+# Section 3 · machine-readable half of the design. The checker recomputes every number here.
+# DESIGN.md explains WHY.
+app:
+  name: "LogiX-VN parcel classifier for 100 sorting stations"
+  one_line: "Each station camera sends a 32x32 parcel crop; the service returns the parcel class so the belt diverter can route it, using the ResNet-18 from section 1."
+load:
+  peak_rps: 200       # 100 stations x 2 parcels/s at shift peak
+  peak_to_avg: 3      # avg ~67 req/s over a 24 h day
+  slo_p95_ms: 200     # diverter must decide before the parcel reaches the gate
+  assumption_why: "Today 1 station runs on one machine; 100x = 100 stations. A belt at peak moves ~2 parcels/s (7,200/h), so peak = 100 x 2 = 200 req/s. Night shift and breaks give ~1/3 of peak on average. 200 ms is the time between camera and diverter gate at belt speed."
+tiers:
+  - name: ingest
+    kind: Deployment
+    bound: io            # receives HTTP from stations, decodes a tiny JPEG, forwards to the classifier
+    load_share: 1.0
+    per_replica_rps: 100 # assumption: 1 vCPU async Python worker; to be measured with a load test
+    target_util: 0.7
+    replicas_peak: 3     # ceil(200 * 1.0 / (100 * 0.7)) = 3
+    replicas_min: 2      # two zones/nodes so one crash does not stop all stations
+    latency_s: 0.01
+    in_flight: 2         # L = 200 * 0.01
+    cold_start_s: 3
+    scale_signal: concurrency
+    gpu: {type: none, per_replica: 0, sharing: none}
+  - name: classifier
+    kind: Deployment
+    bound: gpu
+    load_share: 1.0
+    per_replica_rps: 3542  # S1 bench_gpu-preproc: batch 16 (dynamic batching keeps batches small at 200 req/s), not the batch-256 peak 15,299
+    target_util: 0.6
+    replicas_peak: 1       # ceil(200 * 1.0 / (3542 * 0.6)) = 1
+    replicas_min: 1
+    latency_s: 0.02        # <=10 ms batching window + ~5 ms p95 infer (S1) + network
+    in_flight: 4           # L = 200 * 0.02
+    cold_start_s: 30       # pod: image pull + import torch + CUDA context + load weights; S1 T_cold 0.18 s is only the in-process part
+    scale_signal: queue_depth
+    gpu: {type: nvidia-t4, per_replica: 1, sharing: time-slicing}
+evidence:             # copied from results files; the checker compares
+  from_s1: {X_gpu_img_s: 15298.882799053243, T_cold_s: 0.18205780000062077}
+  from_s2: {queue_policy_p95_wait_s: 1, cpu_policy_p95_wait_s: 128}
+cost:
+  gpu_hour_usd: 0.526            # AWS g4dn.xlarge on-demand (1x T4), whole node
+  gpu_hours_per_day_min: 24      # 1 classifier replica all day
+  gpu_hours_per_day_peak: 26     # peak still fits on 1 replica; +2 h warm spare around 3 shift starts (cron, 40 min each)
+  usd_per_1k_requests: 0.0027    # (24 x 0.526 GPU + ~2.9 USD CPU ingest) / 5.76 M requests per day
+failure_modes:
+  - what: "Lighting or camera change at a station shifts the images; the model still answers but with wrong classes"
+    detect: "Per-station mean softmax confidence and class histogram vs a 7-day baseline; alert when confidence drops >15 % or a class share moves >2x"
+    respond: "Route low-confidence parcels (<0.6) of that station to the manual sorting lane, page the site, sample images for relabelling"
+  - what: "All 100 stations start the shift at the same minute; a new GPU pod needs ~30 s cold start, so 200 x 30 = 6,000 parcels arrive before it is Ready"
+    detect: "Queue depth in front of the classifier and p95 wait (S2 showed CPU stays low while the queue grows)"
+    respond: "Scheduled pre-scale 10 min before each shift + queue-depth scaling; readiness only after the model is loaded and one warm-up batch ran"
+  - what: "GPU node fails (Xid error, driver crash) and the only classifier replica goes away"
+    detect: "readinessProbe fails, DCGM Xid / GPU health metric, ingest 5xx rate"
+    respond: "Ingest falls back to a CPU ResNet-18 replica at reduced throughput and sends overflow to manual lane; node is cordoned and a replacement GPU pod is scheduled"
+  - what: "A new model version (fp16, channels_last) silently disagrees with the fp32 reference"
+    detect: "Canary compares predictions with the fp32 reference on a held-out set; agreement must stay >= 98 % (same guard as S1 bench)"
+    respond: "Block the rollout, keep the previous version; roll back automatically if live agreement on shadow traffic drops"

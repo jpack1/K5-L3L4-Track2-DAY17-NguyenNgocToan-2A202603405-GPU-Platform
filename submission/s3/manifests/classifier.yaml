@@ -1,0 +1,62 @@
+# GPU tier: ResNet-18 parcel classifier (section 1 pipeline, fp16 + channels_last, dynamic batching)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: parcel-classifier
+  namespace: logix-sorting
+  labels: {app: parcel-classifier}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: parcel-classifier}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}   # new pod must be Ready before the old one goes
+  template:
+    metadata:
+      labels: {app: parcel-classifier}
+    spec:
+      nodeSelector:
+        nvidia.com/gpu.product: Tesla-T4
+      tolerations:
+        - {key: nvidia.com/gpu, operator: Exists, effect: NoSchedule}
+      terminationGracePeriodSeconds: 30   # drain the in-flight batch
+      containers:
+        - name: classifier
+          image: registry.example.com/logix/parcel-classifier:1.0.0
+          ports:
+            - {name: http, containerPort: 8080}
+          env:
+            - {name: MAX_BATCH, value: "64"}
+            - {name: MAX_WAIT_MS, value: "10"}      # batching window, fits the 200 ms SLO
+            - {name: MODEL_PATH, value: /models/resnet18_parcel.pt}
+          resources:
+            requests: {cpu: "2", memory: 4Gi, nvidia.com/gpu: 1}
+            limits: {cpu: "4", memory: 6Gi, nvidia.com/gpu: 1}
+          startupProbe:                 # cold start ~30 s: give it up to 120 s before liveness applies
+            httpGet: {path: /ready, port: http}
+            periodSeconds: 5
+            failureThreshold: 24
+          readinessProbe:               # /ready returns 200 only after weights are on the GPU and a warm-up batch ran
+            httpGet: {path: /ready, port: http}
+            periodSeconds: 5
+            failureThreshold: 2
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 10
+            failureThreshold: 3
+          volumeMounts:
+            - {name: models, mountPath: /models, readOnly: true}
+      volumes:
+        - name: models
+          persistentVolumeClaim: {claimName: parcel-models}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: parcel-classifier
+  namespace: logix-sorting
+spec:
+  selector: {app: parcel-classifier}
+  ports:
+    - {name: http, port: 80, targetPort: http}
