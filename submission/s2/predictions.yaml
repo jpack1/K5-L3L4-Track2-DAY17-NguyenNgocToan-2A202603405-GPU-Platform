@@ -1,0 +1,9 @@
+# Section 2 · write this BEFORE `python run.py s2 matrix`. The run records when this file was saved.
+# check local suggests a worker count. Choose n_workers below before you predict.
+# matrix uses this count; an explicit --n must match it. Do not edit after measuring.
+# A number and one sentence of why. Wrong predictions cost nothing; missing reasoning does.
+# Số = speed-up so với sequential. Máy: 6 nhân vật lý / 12 luồng, Python 3.14 có GIL (sys._is_gil_enabled() = True), Windows spawn.
+n_workers: 8
+w1_route_cost:   {threads: 1.0, processes: 3.5, async: 1.0, why: "Vòng lặp Python thuần giữ GIL nên thread chỉ chạy lần lượt (≈1×, có thể <1 do tranh GIL); async chạy CPU ngay trong event loop nên cũng tuần tự; process né được GIL nhưng 16 task / 8 worker = 2 lượt, 8 process chỉ có 6 nhân thật, cộng ~0.5 s spawn 8 interpreter trên Windows so với ~2-3 s tổng tuần tự, nên chỉ ~3.5× chứ không 8×."}
+w2_checksum:     {threads: 4.5, processes: 3.0, async: 1.0, why: "hashlib nhả GIL khi update khối 1 MB nên thread chạy song song thật, bị chặn bởi 6 nhân vật lý (SMT ít giúp cho SHA) nên ~4.5×; process cũng song song nhưng mỗi task chỉ ~0.1 s nên chi phí spawn chiếm phần lớn tổng thời gian; async không nhả CPU nên ≈1×."}
+w3_remote_call:  {threads: 7.5, processes: 4.5, async: 7.5, why: "Task chủ yếu chờ mạng 60 ms (lúc chờ socket nhả GIL), 96 task với 8 request đồng thời ≈ 12 lượt × 60 ms thay vì 96 × 60 ms, nên thread và async (semaphore 8) đều gần 8×, trừ chút overhead connect; process cũng chờ song song nhưng phải trả ~0.5 s spawn so với ~0.7 s chạy song song nên chỉ ~4.5×."}
